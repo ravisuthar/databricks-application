@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: databricks_framework
+Version: 1.0.0
+Summary: Databricks framework
+Author: test
+Author-email: test@gmail.com
+Dynamic: author
+Dynamic: author-email
+Dynamic: summary

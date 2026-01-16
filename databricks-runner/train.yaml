@@ -1,0 +1,48 @@
+language: python
+tools:
+  - python/core/3.10.11
+#  - mmssddeedeploy-endpoints/prod
+#  - mmssddeeartifactory-eng-tools/prod
+#  - mmssddeesonar_policies
+toolchains:
+  [rhel7, rhel8, rhel9]
+setup:
+  &setup
+  script:
+    export TRAIN_SONAR_POLICY_ROOT=`setsonarpolicy.py`
+buildSteps:
+  &buildSteps
+  script:
+    - find ./databricks_framework -type f -exec dos2unix {} \+
+    - find ./etc -type f -exec chmod 755 {} \+
+    - find ./etc -type f -exec dos2unix {} \+
+    - dos2unix build.sh build-venv.sh setup.py
+    - chmod 755 build.sh build-venv.sh setup.py
+build_types:
+  build_type:
+    name: quick
+    before_build: *setup
+    build:
+      - *buildSteps
+  build_type:
+    name: release
+    before_build: *setup
+    build:
+      - *buildSteps
+env:
+  COVERAGE_OMIT: "*etc/*,*tests/*"
+test_types:
+  - test_type:
+      name: unit test
+      - train verify schema --manifest train-deploy.yaml
+      - echo "Running tests"
+      - source ./build-venv.sh
+      - pip install --no-cache-dir -r requirements-test.txt --verbose
+      - mkdir -p ./install/common/test-results/unit
+      - mkdir -p ./install/common/test-results
+      - pytest tests --junitxml=./install/common/test-results/pytest/tests.xml
+      - coverage report -m -i --omit=$COVERAGE_OMIT
+      - coverage xml -i --omit=$COVERAGE_OMIT -o ./install/common/test-results/coverage.xml
+      - coverage html -i --omit=$COVERAGE_OMIT --directory ./install/common/test-results/coverage
+      - deactivate
+      - echo "Tests completed"

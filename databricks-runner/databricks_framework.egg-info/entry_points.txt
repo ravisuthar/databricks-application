@@ -1,0 +1,3 @@
+[console_scripts]
+dbx_file_upload = dbx.dbx_file_upload:start
+dbx_run_jar = dbx.dbx_run_jar:start

@@ -1,0 +1,75 @@
+train_version: 1.0
+tools: [mmssddeedeploy-endpoints/prod, mmssddeetraincli/prod]
+features:
+  always_run_verify: enabled
+
+collect_environment: &collect_environment
+  - |
+    if ["$TRAIN_ENVIRONMENT_NAME" == "dev"] || ["$TRAIN_ENVIRONMENT_NAME" == "dev-pp"]; then
+      export INSTANCE="dev"
+    fi
+
+notify_event_non_prod: &notify_event_non_prod
+  event: [started, succeeded, failed]
+  targets:
+    - email: test_team
+    - teams: [""]
+
+notify_event_prod: &notify_event_prod
+  event: [started, succeeded, failed]
+  targets:
+    - email: test_team
+    - teams: [""]
+
+create_zookeeper_node: &create_zookeeper_node
+  - stage:
+      name: "Create Zookeeper node"
+      script:
+        - echo "Create project zookeeper snowflake config"
+        - train-zookeeper create-node --zk-env $INSTANCE --zk-path zk_path --recursive
+
+sync_zookeeper_node: &sync_zookeeper_node
+  - stage:
+      name: "Sync Zookeeper node"
+      script:
+        - *collect_environment
+        - echo "Sync project zookeeper snowflake config"
+        - train-zookeeper sync-node --zk-env $INSTANCE --zk-path zk_path --content-dir project_path/$TRAIN_ENVIRONMENT_NAME/etc/zookeeper/$INSTANCE zk_path --no-delete --recursion-mode forward
+
+verify_zookeeper_node: &verify_zookeeper_node
+  - stage:
+      name: "Verify Zookeeper node"
+      script:
+        - echo "Verify project zookeeper snowflake config"
+        - train-zookeeper verify-node --zk-env $INSTANCE --zk-path zk_path --content-dir project_path/$TRAIN_ENVIRONMENT_NAME/etc/zookeeper/$INSTANCE zk_path --ignore-dir-absence
+
+flip_releaselink: &flip_releaselink
+  - stage:
+      name: "Flip releaselink"
+      script:
+        - flip_releaselink --link $TRAIN_ENVIRONMENT_NAME --prevlink $TRAIN_ENVIRONMENT_NAME.rollback
+
+verify_releaselink: &verify_releaselink
+  - stage:
+      name: "Verify releaselink"
+      script:
+        - verify_releaselink --check-cells
+
+dev:
+  name: dev
+  autodeployuser: proid
+  notify:
+    - *notify_event_non_prod
+  stages:
+    - *flip_releaselink
+    - *create_zookeeper_node
+    - *sync_zookeeper_node
+
+dev.verify:
+  name: dev.verify
+  autodeployuser: proid
+  notify:
+    - *notify_event_non_prod
+  stages:
+    - *verify_releaselink
+    - *verify_zookeeper_node

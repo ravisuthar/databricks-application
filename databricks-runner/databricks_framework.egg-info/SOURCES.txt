@@ -1,0 +1,6 @@
+setup.py
+databricks_framework.egg-info/PKG-INFO
+databricks_framework.egg-info/SOURCES.txt
+databricks_framework.egg-info/dependency_links.txt
+databricks_framework.egg-info/entry_points.txt
+databricks_framework.egg-info/top_level.txt
